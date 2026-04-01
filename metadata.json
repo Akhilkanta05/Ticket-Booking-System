@@ -1,0 +1,5 @@
+{
+  "name": "ShowTime: Seat Booking App",
+  "description": "A full-stack application for browsing shows, selecting seats, and managing bookings with real-time availability.",
+  "requestFramePermissions": []
+}

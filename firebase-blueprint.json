@@ -1,0 +1,63 @@
+{
+  "entities": {
+    "Show": {
+      "title": "Show",
+      "description": "A movie or performance available for booking.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "The title of the show." },
+        "description": { "type": "string", "description": "A brief summary of the show." },
+        "genre": { "type": "string", "description": "The genre of the show." },
+        "duration": { "type": "string", "description": "The duration of the show (e.g., '2h 15m')." },
+        "posterUrl": { "type": "string", "format": "uri", "description": "URL to the show's poster image." },
+        "price": { "type": "number", "description": "The base price per seat." },
+        "startTime": { "type": "string", "format": "date-time", "description": "When the show starts." }
+      },
+      "required": ["title", "description", "genre", "duration", "price", "startTime"]
+    },
+    "Seat": {
+      "title": "Seat",
+      "description": "A specific seat in a show's venue.",
+      "type": "object",
+      "properties": {
+        "showId": { "type": "string", "description": "The ID of the show this seat belongs to." },
+        "row": { "type": "string", "description": "The row identifier (e.g., 'A')." },
+        "number": { "type": "integer", "description": "The seat number in the row." },
+        "status": { "type": "string", "enum": ["available", "booked", "reserved"], "description": "Current availability status." },
+        "userId": { "type": "string", "description": "The UID of the user who booked the seat (if any)." }
+      },
+      "required": ["showId", "row", "number", "status"]
+    },
+    "Booking": {
+      "title": "Booking",
+      "description": "A record of a user's seat reservation.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "The UID of the user who made the booking." },
+        "showId": { "type": "string", "description": "The ID of the show booked." },
+        "seatIds": { "type": "array", "items": { "type": "string" }, "description": "List of seat document IDs." },
+        "totalPrice": { "type": "number", "description": "Total cost of the booking." },
+        "timestamp": { "type": "string", "format": "date-time", "description": "When the booking was made." }
+      },
+      "required": ["userId", "showId", "seatIds", "totalPrice", "timestamp"]
+    },
+    "User": {
+      "title": "User",
+      "description": "User profile information.",
+      "type": "object",
+      "properties": {
+        "displayName": { "type": "string", "description": "The user's full name." },
+        "email": { "type": "string", "format": "email", "description": "The user's email address." },
+        "photoUrl": { "type": "string", "format": "uri", "description": "The user's profile picture URL." },
+        "role": { "type": "string", "enum": ["user", "admin"], "description": "The user's role in the system." }
+      },
+      "required": ["displayName", "email"]
+    }
+  },
+  "firestore": {
+    "/shows": { "schema": "Show", "description": "Collection of available shows." },
+    "/shows/{showId}/seats": { "schema": "Seat", "description": "Seats for a specific show." },
+    "/bookings": { "schema": "Booking", "description": "User booking records." },
+    "/users": { "schema": "User", "description": "User profiles." }
+  }
+}

@@ -1,0 +1,103 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: /shows
+    // Fields: title, description, genre, duration, posterUrl, price, startTime
+    //
+    // Collection: /shows/{showId}/seats
+    // Fields: showId, row, number, status, userId
+    //
+    // Collection: /bookings
+    // Fields: userId, showId, seatIds, totalPrice, timestamp
+    //
+    // Collection: /users
+    // Fields: displayName, email, photoUrl, role
+    //
+    // ===============================================================
+
+    // Helper Functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && 
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+         (request.auth.token.email == "akhilsanju2005@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function isValidShow(data) {
+      return data.title is string && data.title.size() > 0 && data.title.size() < 200 &&
+             data.description is string && data.description.size() < 2000 &&
+             data.genre is string &&
+             data.duration is string &&
+             data.price is number && data.price >= 0;
+    }
+
+    function isValidSeat(data) {
+      return data.showId is string &&
+             data.row is string &&
+             data.number is int &&
+             data.status in ['available', 'booked', 'reserved'];
+    }
+
+    function isValidBooking(data) {
+      return data.userId == request.auth.uid &&
+             data.showId is string &&
+             data.seatIds is list && data.seatIds.size() > 0 &&
+             data.totalPrice is number && data.totalPrice >= 0;
+    }
+
+    function isValidUser(data) {
+      return data.displayName is string && data.displayName.size() > 0 &&
+             data.email is string && data.email.size() > 0;
+    }
+
+    // Rules
+
+    match /users/{userId} {
+      allow read: if isAuthenticated();
+      allow create: if isOwner(userId) && isValidUser(request.resource.data) && request.resource.data.role == 'user';
+      allow update: if isOwner(userId) && isValidUser(request.resource.data) && 
+                      (request.resource.data.role == resource.data.role || isAdmin());
+      allow delete: if isAdmin();
+    }
+
+    match /shows/{showId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin() && isValidShow(request.resource.data);
+
+      match /seats/{seatId} {
+        allow read: if true;
+        // Users can update seat status to 'booked' if it's currently 'available'
+        allow create: if isAdmin() && isValidSeat(request.resource.data);
+        allow update: if (isAdmin() && isValidSeat(request.resource.data)) ||
+                        (isAuthenticated() && 
+                         resource.data.status == 'available' && 
+                         request.resource.data.status == 'booked' &&
+                         request.resource.data.userId == request.auth.uid &&
+                         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'userId']));
+        allow delete: if isAdmin();
+      }
+    }
+
+    match /bookings/{bookingId} {
+      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated() && isValidBooking(request.resource.data);
+      allow update, delete: if isAdmin();
+    }
+
+    match /test/connection {
+      allow read: if true;
+    }
+  }
+}
